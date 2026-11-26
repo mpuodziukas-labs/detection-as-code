@@ -1,0 +1,16 @@
+id: DAC-005
+title: LLM agent sends data out through an outbound tool to an untrusted destination
+severity: high
+attack: T1567
+detection:
+  type: event
+  filters:
+    - field: action
+      op: eq
+      value: tool_call
+    - field: tool
+      op: in
+      value: [http_post, send_email, upload_file]
+    - field: dest_trusted
+      op: eq
+      value: false

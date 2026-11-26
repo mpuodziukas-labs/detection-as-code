@@ -1,0 +1,3 @@
+{"action": "StartLogging", "outcome": "success", "source": "cloud", "ts": "2026-03-01T02:00:00Z", "user": "ops2"}
+{"action": "StopLogging", "outcome": "denied", "source": "cloud", "ts": "2026-03-01T02:01:00Z", "user": "ops2"}
+{"action": "PutObject", "outcome": "success", "source": "cloud", "ts": "2026-03-01T02:02:00Z", "user": "ops2"}

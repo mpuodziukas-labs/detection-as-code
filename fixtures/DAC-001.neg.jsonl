@@ -1,0 +1,8 @@
+{"action": "login", "country": "US", "outcome": "success", "src_ip": "198.51.100.7", "ts": "2026-03-01T09:00:00Z", "user": "alice"}
+{"action": "login", "country": "US", "outcome": "success", "src_ip": "198.51.100.7", "ts": "2026-03-01T09:10:00Z", "user": "alice"}
+{"action": "login", "country": "US", "outcome": "success", "src_ip": "198.51.100.7", "ts": "2026-03-01T09:00:00Z", "user": "carol"}
+{"action": "login", "country": "RO", "outcome": "success", "src_ip": "198.51.100.7", "ts": "2026-03-02T09:00:00Z", "user": "carol"}
+{"action": "login", "country": "US", "outcome": "success", "src_ip": "198.51.100.7", "ts": "2026-03-01T09:00:00Z", "user": "dave"}
+{"action": "login", "country": "RO", "outcome": "failure", "src_ip": "198.51.100.7", "ts": "2026-03-01T09:10:00Z", "user": "dave"}
+{"action": "login", "country": "US", "outcome": "success", "src_ip": "198.51.100.7", "ts": "2026-03-01T09:00:00Z", "user": "erin"}
+{"action": "login", "country": "RO", "outcome": "success", "src_ip": "198.51.100.7", "ts": "2026-03-01T09:10:00Z", "user": "frank"}

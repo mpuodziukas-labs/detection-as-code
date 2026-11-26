@@ -1,0 +1,16 @@
+id: DAC-002
+title: Brute-force burst of failed logins from one source
+severity: high
+attack: T1110
+detection:
+  type: threshold
+  filters:
+    - field: action
+      op: eq
+      value: login
+    - field: outcome
+      op: eq
+      value: failure
+  group_by: src_ip
+  count: 5
+  window_seconds: 60

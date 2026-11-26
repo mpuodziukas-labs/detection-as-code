@@ -1,0 +1,13 @@
+id: DAC-004
+title: Mass download by one user in a short window
+severity: medium
+attack: T1530
+detection:
+  type: threshold
+  filters:
+    - field: action
+      op: eq
+      value: download
+  group_by: user
+  count: 20
+  window_seconds: 300

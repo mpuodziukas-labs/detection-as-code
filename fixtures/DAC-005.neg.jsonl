@@ -1,0 +1,4 @@
+{"action": "tool_call", "agent": "support-bot", "dest": "api.internal.example", "dest_trusted": true, "tool": "http_post", "ts": "2026-03-01T16:00:00Z"}
+{"action": "tool_call", "agent": "support-bot", "dest": "-", "dest_trusted": false, "tool": "read_file", "ts": "2026-03-01T16:01:00Z"}
+{"action": "tool_call", "agent": "support-bot", "dest": "team.example", "dest_trusted": true, "tool": "send_email", "ts": "2026-03-01T16:02:00Z"}
+{"action": "model_call", "agent": "support-bot", "ts": "2026-03-01T16:03:00Z"}

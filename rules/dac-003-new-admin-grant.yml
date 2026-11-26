@@ -1,0 +1,13 @@
+id: DAC-003
+title: Privileged role granted to an account
+severity: critical
+attack: T1098
+detection:
+  type: event
+  filters:
+    - field: action
+      op: eq
+      value: role_grant
+    - field: role
+      op: in
+      value: [admin, owner, global_admin]

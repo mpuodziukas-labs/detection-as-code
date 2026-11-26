@@ -1,0 +1,13 @@
+id: DAC-006
+title: Audit logging stopped or deleted
+severity: critical
+attack: T1562.008
+detection:
+  type: event
+  filters:
+    - field: action
+      op: in
+      value: [StopLogging, DeleteTrail, DisableAuditLog]
+    - field: outcome
+      op: eq
+      value: success

@@ -1,0 +1,16 @@
+id: DAC-001
+title: Impossible travel between successful logins
+severity: high
+attack: T1078
+detection:
+  type: travel
+  filters:
+    - field: action
+      op: eq
+      value: login
+    - field: outcome
+      op: eq
+      value: success
+  group_by: user
+  distinct_field: country
+  window_seconds: 3600
