@@ -9,8 +9,11 @@ TEXT = (ROOT / "README.md").read_text()
 
 
 class Readme(unittest.TestCase):
-    def test_R13_line_one_is_proves(self):
-        self.assertTrue(TEXT.splitlines()[0].startswith("Proves: "))
+    def test_R13_line_three_is_proves(self):
+        lines = TEXT.splitlines()
+        self.assertEqual(lines[0], "# detection-as-code")
+        self.assertEqual(lines[1], "")
+        self.assertTrue(lines[2].startswith("Proves: "))
 
     def test_R13_synthetic_stated_once(self):
         self.assertEqual(len(re.findall(r"synthetic", TEXT, re.I)), 1)

@@ -18,7 +18,7 @@ Audience: a security or platform engineer reviewing whether rules can be treated
 - R10 Every rule fires on its positive fixture and is silent on its negative fixture.
 - R11 Mutation check: control passes; every rule has a valid weakened copy that turns the suite red; a non-discriminating fixture shows up as a survivor; a red control kills nothing.
 - R12 `verify.py` prints `VERIFY N/N` as its last line and exits 1 on any miss, on zero rules, and on missing directories.
-- R13 README line 1 starts `Proves: `, the word synthetic appears once, Results equals the verify output, every rule is in the table with severity and ATT&CK id.
+- R13 README line 1 is the title, line 3 starts `Proves: `, the word synthetic appears once, Results equals the verify output, every rule is in the table with severity and ATT&CK id.
 - R14 Hostile inputs: empty event lists, empty rules directory, repeated and out-of-order events.
 
 ## Out of scope

@@ -1,6 +1,6 @@
-Proves: six detection rules kept as YAML code fire on their attack logs, stay silent on their near-miss logs, and a weakened copy of every rule turns the suite red.
-
 # detection-as-code
+
+Proves: six detection rules kept as YAML code fire on their attack logs, stay silent on their near-miss logs, and a weakened copy of every rule turns the suite red.
 
 Detection rules live in `rules/` as plain YAML. Each rule has its own positive and negative log fixture in `fixtures/` (JSONL). A stdlib-only Python engine evaluates them, a lint checks the rule files, and a mutation check proves the tests would notice a weakened rule. It uses the standard library only, runs offline, and finishes in a few seconds.
 
