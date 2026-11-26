@@ -24,7 +24,7 @@ class Verify(unittest.TestCase):
         self.assertTrue(m, out)
         self.assertEqual(m.group(1), m.group(2))
         self.assertEqual(rc, 0)
-        self.assertIn("mutants killed 6/6", out)
+        self.assertIn("mutants killed 34/34", out)
 
     def test_R12_nonzero_on_planted_miss(self):
         d = copy_tree("t-ver-miss")

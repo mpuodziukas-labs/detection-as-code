@@ -9,8 +9,55 @@ class Mutants(unittest.TestCase):
         work = fresh_dir("t-mut")
         res = mutate.run_mutants(ROOT / "rules", ROOT / "fixtures", work)
         self.assertTrue(res["control_ok"])
-        self.assertEqual(res["total"], 6)
+        self.assertEqual(res["total"], 34)
         self.assertEqual(res["killed"], res["total"], res["survivors"])
+
+    def test_R11_every_mutator_kind_is_exercised(self):
+        labels = set()
+        for _, rule, _ in engine.load_rule_files(ROOT / "rules"):
+            labels.update(l for l, _ in mutate.variants(rule))
+        for want in ("count+1000", "count+1", "count-1", "window-1s", "window*1000",
+                     "drop-last-filter", "drop-first-filter", "invert-filter-0"):
+            self.assertIn(want, labels)
+
+    def test_R11_every_variant_differs_and_lints_clean(self):
+        for _, rule, _ in engine.load_rule_files(ROOT / "rules"):
+            for label, weak in mutate.variants(rule):
+                with self.subTest(rule["id"] + label):
+                    self.assertNotEqual(weak, rule)
+                    self.assertEqual(engine.lint_rule(weak, ROOT / "fixtures"), [])
+
+    def _survivors(self, name, edit):
+        d = copy_tree(name)
+        edit(d)
+        res = mutate.run_mutants(d / "rules", d / "fixtures", fresh_dir(name + "-work"))
+        self.assertTrue(res["control_ok"])
+        return res["survivors"]
+
+    def test_R11_off_by_one_threshold_survives_a_loose_positive_fixture(self):
+        # 6 failures 8 s apart: fires at count 5 and also at count 6, so count+1 cannot be told apart
+        lines = ['{"action": "login", "outcome": "failure", "src_ip": "203.0.113.9", '
+                 '"ts": "2026-03-01T08:00:%02dZ", "user": "svc"}' % (8 * i) for i in range(6)]
+        s = self._survivors("t-loose2", lambda d: (d / "fixtures" / "DAC-002.pos.jsonl").write_text("\n".join(lines) + "\n"))
+        self.assertIn("DAC-002:count+1", s)
+        self.assertIn("DAC-002:window-1s", s)
+        self.assertNotIn("DAC-002:count+1000", s)
+
+    def test_R11_tight_positive_fixture_kills_the_same_mutants(self):
+        s = self._survivors("t-tight2", lambda d: None)
+        self.assertEqual(s, [])
+
+    def test_R11_dropped_condition_survives_when_negative_lacks_the_decoy(self):
+        keep = [l for l in (ROOT / "fixtures" / "DAC-005.neg.jsonl").read_text().splitlines()
+                if '"model_call"' not in l or "http_post" not in l]
+        s = self._survivors("t-decoy", lambda d: (d / "fixtures" / "DAC-005.neg.jsonl").write_text("\n".join(keep) + "\n"))
+        self.assertIn("DAC-005:drop-first-filter", s)
+
+    def test_R11_wider_window_survives_when_negative_lacks_the_far_apart_case(self):
+        def edit(d):
+            p = d / "fixtures" / "DAC-001.neg.jsonl"
+            p.write_text("\n".join(l for l in p.read_text().splitlines() if "2026-03-02" not in l) + "\n")
+        self.assertIn("DAC-001:window*1000", self._survivors("t-farwin", edit))
 
     def test_R11_weakened_rule_differs_and_is_still_valid(self):
         for _, rule, _ in engine.load_rule_files(ROOT / "rules"):
@@ -26,8 +73,8 @@ class Mutants(unittest.TestCase):
         (d / "fixtures" / "DAC-003.neg.jsonl").write_text(
             '{"ts": "2026-01-01T00:00:00Z", "action": "role_revoke", "role": "admin"}\n')
         res = mutate.run_mutants(d / "rules", d / "fixtures", fresh_dir("t-surv-work"))
-        self.assertEqual(res["killed"], res["total"] - 1)
-        self.assertIn("DAC-003", res["survivors"])
+        self.assertLess(res["killed"], res["total"])
+        self.assertIn("DAC-003:drop-last-filter", res["survivors"])
 
     def test_R11_red_control_kills_nothing(self):
         d = copy_tree("t-redctl")

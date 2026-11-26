@@ -36,11 +36,16 @@ def _strip_comment(s):
 
 
 def _split_inline(inner):
-    parts, cur, q = [], [], None
+    parts, cur, q, skip = [], [], None, False
     for i, ch in enumerate(inner):
-        if q:
+        if skip:
             cur.append(ch)
-            if ch == q:
+            skip = False
+        elif q:
+            cur.append(ch)
+            if ch == "\\" and q == '"':
+                skip = True
+            elif ch == q:
                 q = None
         elif ch in "\"'" and not "".join(cur).strip():
             q = ch
@@ -112,6 +117,8 @@ def _list(lines, i, indent):
     while i < len(lines) and lines[i][0] == indent and _is_dash(lines[i][1]):
         _, content, n = lines[i]
         rest = content[1:].strip()
+        if _is_dash(rest):
+            raise YamlError("line %d: nested list on one line unsupported" % n)
         if rest == "":
             if i + 1 < len(lines) and lines[i + 1][0] > indent:
                 v, i = _block(lines, i + 1, lines[i + 1][0])
@@ -164,7 +171,9 @@ def _mapping(lines, i, indent):
 
 def loads(text):
     lines = []
-    for n, raw in enumerate(text.splitlines(), 1):
+    # split on \n only: str.splitlines also breaks on U+2028, U+0085, \x0c inside quoted text
+    for n, raw in enumerate(text.split("\n"), 1):
+        raw = raw.rstrip("\r")
         lead = raw[: len(raw) - len(raw.lstrip())]
         if "\t" in lead:
             raise YamlError("line %d: tab indentation" % n)

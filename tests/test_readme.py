@@ -32,7 +32,7 @@ class Readme(unittest.TestCase):
             self.assertIn(r["severity"], row[0])
 
     def test_R13_sections_present(self):
-        for h in ("## Quickstart", "## Rules", "## Planted cases", "## Limitations", "## Results"):
+        for h in ("## Quickstart", "## Rules", "## Planted cases", "## Honesty Statement", "## Limitations", "## Results"):
             self.assertIn(h, TEXT)
 
 

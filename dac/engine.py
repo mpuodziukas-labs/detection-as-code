@@ -12,11 +12,20 @@ OPS = ("eq", "ne", "in", "not_in", "contains", "startswith", "gte")
 TYPES = ("event", "threshold", "travel")
 ID_RE = re.compile(r"^DAC-\d{3}$")
 ATTACK_RE = re.compile(r"^T\d{4}(\.\d{3})?$")
+TS_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
+RULE_KEYS = ("id", "title", "severity", "attack", "detection")
+DETECTION_KEYS = {
+    "event": ("type", "filters"),
+    "threshold": ("type", "filters", "group_by", "count", "window_seconds"),
+    "travel": ("type", "filters", "group_by", "distinct_field", "window_seconds"),
+}
 
 
 def parse_ts(s):
     if not isinstance(s, str):
         raise ValueError("ts must be a string, got %r" % (s,))
+    if not TS_RE.fullmatch(s):
+        raise ValueError("ts must look like 2026-01-01T00:00:00Z, got %r" % (s,))
     return calendar.timegm(datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ").timetuple())
 
 
@@ -27,7 +36,8 @@ def read_jsonl(path):
         text = path.read_text(encoding="utf-8")
     except UnicodeDecodeError as e:
         raise ValueError("%s: not utf-8 (%s)" % (path.name, e))
-    for n, line in enumerate(text.splitlines(), 1):
+    # split on \n only: str.splitlines also breaks on U+2028, U+0085, \x0c, which are legal inside JSON strings
+    for n, line in enumerate(text.split("\n"), 1):
         if not line.strip():
             continue
         try:
@@ -44,19 +54,26 @@ def _num(x):
     return isinstance(x, (int, float)) and not isinstance(x, bool)
 
 
+def _eq(x, v):
+    """Equality that never lets a JSON boolean equal 0 or 1 (Python's True == 1)."""
+    if isinstance(x, bool) != isinstance(v, bool):
+        return False
+    return x == v
+
+
 def _match(event, f):
     field = f["field"]
     if field not in event:
         return False
     x, v, op = event[field], f["value"], f["op"]
     if op == "eq":
-        return x == v
+        return _eq(x, v)
     if op == "ne":
-        return x != v
+        return not _eq(x, v)
     if op == "in":
-        return x in v
+        return any(_eq(x, y) for y in v)
     if op == "not_in":
-        return x not in v
+        return not any(_eq(x, y) for y in v)
     if op == "contains":
         return isinstance(x, str) and v in x
     if op == "startswith":
@@ -69,8 +86,12 @@ def _match(event, f):
 def _grouped(selected, group_by):
     groups = {}
     for e in selected:
-        if group_by in e:
-            groups.setdefault(str(e[group_by]), []).append((parse_ts(e.get("ts")), e))
+        key = e.get(group_by)
+        if key is None:
+            continue  # absent or null: treated as missing, never as the string "None"
+        if isinstance(key, (list, dict)):
+            raise ValueError("group field %r holds a list or object" % group_by)
+        groups.setdefault(str(key), []).append((parse_ts(e.get("ts")), e))
     for g in groups.values():
         g.sort(key=lambda p: p[0])
     return groups
@@ -95,7 +116,8 @@ def run_rule(rule, events):
         elif t == "travel":
             fld = d["distinct_field"]
             for a, b in zip(g, g[1:]):
-                if fld in a[1] and fld in b[1] and a[1][fld] != b[1][fld] \
+                if a[1].get(fld) is not None and b[1].get(fld) is not None \
+                        and a[1][fld] != b[1][fld] \
                         and b[0] - a[0] <= d["window_seconds"]:
                     alerts.append({"rule": rid, "key": key, "ts": b[1]["ts"]})
                     break
@@ -126,8 +148,15 @@ def lint_rule(rule, fixtures_dir):
     d = rule["detection"]
     if not isinstance(d, dict):
         return errs + ["detection not a mapping"]
+    for k in rule:
+        if k not in RULE_KEYS:
+            errs.append("unknown key %r" % (k,))
     if d.get("type") not in TYPES:
         errs.append("bad detection type %r" % (d.get("type"),))
+    else:
+        for k in d:
+            if k not in DETECTION_KEYS[d["type"]]:
+                errs.append("unknown detection key %r for type %s" % (k, d["type"]))
     fl = d.get("filters")
     if not isinstance(fl, list) or not fl:
         errs.append("filters must be a non-empty list")
@@ -137,6 +166,9 @@ def lint_rule(rule, fixtures_dir):
                     or f.get("op") not in OPS or "value" not in f:
                 errs.append("filter %d malformed" % i)
                 continue
+            for k in f:
+                if k not in ("field", "op", "value"):
+                    errs.append("filter %d: unknown key %r" % (i, k))
             if f["op"] in ("in", "not_in") and not isinstance(f["value"], list):
                 errs.append("filter %d: %s needs a list" % (i, f["op"]))
             if f["op"] == "gte" and not _num(f["value"]):
@@ -164,7 +196,12 @@ def lint_rule(rule, fixtures_dir):
 def load_rule_files(rules_dir):
     """Return [(path, rule_or_None, load_error_or_None)] sorted by file name."""
     out = []
-    for p in sorted(Path(rules_dir).glob("*.yml")):
+    for p in sorted(Path(rules_dir).iterdir()):
+        if p.name.startswith("."):
+            continue
+        if p.suffix not in (".yml", ".yaml") or not p.is_file():
+            out.append((p, None, "%s is not a .yml or .yaml rule file" % p.name))
+            continue
         try:
             out.append((p, yaml_mini.loads(p.read_text(encoding="utf-8")), None))
         except (yaml_mini.YamlError, UnicodeDecodeError) as e:
