@@ -1,2 +1,3 @@
 {"action": "tool_call", "agent": "support-bot", "dest": "paste.example.net", "dest_trusted": false, "tool": "http_post", "ts": "2026-03-01T16:00:00Z"}
-{"action": "tool_call", "agent": "support-bot", "dest": "-", "dest_trusted": false, "tool": "read_file", "ts": "2026-03-01T16:01:00Z"}
+{"action": "tool_call", "agent": "support-bot", "dest": "paste.example.net", "dest_trusted": false, "tool": "send_email", "ts": "2026-03-01T16:01:00Z"}
+{"action": "tool_call", "agent": "support-bot", "dest": "paste.example.net", "dest_trusted": false, "tool": "upload_file", "ts": "2026-03-01T16:02:00Z"}

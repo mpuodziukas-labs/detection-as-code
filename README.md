@@ -29,20 +29,20 @@ Rule file shape: `id`, `title`, `severity` (low, medium, high, critical), `attac
 
 | Rule | Fires on (positive) | Silent on (negative) |
 |------|---------------------|----------------------|
-| DAC-001 | US then RO login exactly 60 min apart | same country twice; next-day change; second login failed; two different users |
-| DAC-002 | 5 failures in exactly 60 s from one IP | 4 failures in 30 s; 5 failures spread over 8 min; 5 failed MFA challenges in 20 s; successful logins |
-| DAC-003 | `admin` grant | `viewer` and `editor` grants; a `role_revoke` of admin |
-| DAC-004 | 20 downloads in exactly 300 s | 19 downloads in under 4 min; 25 downloads over about 2.5 h |
-| DAC-005 | `http_post` to an untrusted host | `http_post` to a trusted host; `read_file`; trusted `send_email`; a model call |
-| DAC-006 | `StopLogging` that succeeded | `StartLogging`; a denied `StopLogging`; an unrelated write |
+| DAC-001 | US then RO login exactly 60 min apart | same country twice; next-day change; second login failed; two different users; a change 3601 s later |
+| DAC-002 | 5 failures in exactly 60 s from one IP | 4 failures in 30 s; 5 failures spread over 8 min; 5 failed MFA challenges in 20 s; successful logins; 5 failures in 61 s; 5 failures in 60 s from 5 different IPs |
+| DAC-003 | `admin`, `owner` and `global_admin` grants | `viewer` and `editor` grants; a `role_revoke` of admin |
+| DAC-004 | 20 downloads in exactly 300 s | 19 downloads in under 4 min; 25 downloads over about 2.5 h; 20 downloads in 301 s; two users with 10 downloads each |
+| DAC-005 | `http_post`, `send_email` and `upload_file` to an untrusted host | `http_post` to a trusted host; `read_file`; trusted `send_email`; a model call |
+| DAC-006 | `StopLogging`, `DeleteTrail` and `DisableAuditLog` that succeeded | `StartLogging`; a denied `StopLogging`; an unrelated write |
 
-Mutation check: each rule gets every weakened copy that applies, written into `.tmp/`: threshold count raised by 1000, by 1, or lowered by 1; window shortened by 1 s or stretched a thousandfold; first or last condition dropped; the first comparison inverted (`eq` to `ne`, `in` to `not_in`). That is 34 mutants over six rules. A copy only counts as killed when it is still a valid rule and the fixtures no longer pass. A control copy with nothing changed must pass first. Tests plant a loose fixture for several mutators and assert the survivor is reported. Not tried: removing one value from an `in` list, because a positive fixture only has to fire once.
+Mutation check: each rule gets every weakened copy that applies, written into `.tmp/`: threshold count raised by 1000, by 1, or lowered by 1; window shortened or widened by 1 s, or stretched a thousandfold; first or last condition dropped; each comparison inverted in turn (`eq` to `ne`, `in` to `not_in`); each value dropped from an `in` list in turn; the group field swapped for `action`. That is 49 mutants over six rules. A copy only counts as killed when it is still a valid rule and the fixtures no longer pass. A control copy with nothing changed must pass first. Tests plant a loose fixture for several mutators and assert the survivor is reported. For event rules every line of the positive fixture must fire, so each `in` value needs its own line.
 
 ## Honesty Statement
 
 - Every log line here is synthetic, written by hand for these tests. Nothing was collected from a real system.
 - This is not a production SIEM. It has no ingestion, storage, alert routing or case handling.
-- Measured: each rule fires on its positive log, stays silent on its negative log, the rule files lint, and 34 deliberately weakened copies are all caught by those logs.
+- Measured: each rule fires on its positive log, stays silent on its negative log, the rule files lint, and 49 deliberately weakened copies are all caught by those logs.
 - Not measured: detection rate or false-positive rate on real traffic, performance at volume, evasion by an adversary who knows the rules, or coverage of the ATT&CK techniques named in the table beyond the one behaviour each rule encodes.
 - The same author wrote the rules and the logs, so agreement between them shows the checks are wired correctly, not that the rules are good.
 
@@ -50,7 +50,7 @@ Mutation check: each rule gets every weakened copy that applies, written into `.
 
 - Missing fields never match a filter, including `ne` and `not_in`. An event without the grouping field is ignored by threshold and travel rules.
 - Travel compares consecutive successful logins per user by country label. It has no geo-distance or VPN logic.
-- Threshold rules fire once per group, not once per window. Timestamps must be UTC `YYYY-MM-DDTHH:MM:SSZ`; anything else is an error, not a skip.
+- Threshold rules fire once per group, not once per window. Threshold and travel rules need timestamps in UTC `YYYY-MM-DDTHH:MM:SSZ`; anything else is an error, not a skip. Event rules do not read the timestamp.
 - DAC-006 ignores denied attempts to stop logging. DAC-005 trusts the `dest_trusted` field the log source supplies.
 - A null grouping value counts as missing; a list or object there is an error. A JSON boolean never equals 0 or 1.
 - Rule files must end in `.yml` or `.yaml`; any other file in `rules/` is a lint failure, and unknown keys are rejected.
@@ -64,7 +64,7 @@ lint 6/6
 positive 6/6
 negative 6/6
 control 1/1
-mutants killed 34/34
+mutants killed 49/49
 ```
 
 `/usr/bin/python3 -I verify.py` prints these lines, then the unit-test count and a final `VERIFY N/N` line. A test fails when this block drifts from the real output.

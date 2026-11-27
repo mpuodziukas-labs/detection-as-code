@@ -22,3 +22,13 @@
 {"action": "mfa_challenge", "country": "US", "outcome": "failure", "src_ip": "203.0.113.12", "ts": "2026-03-01T11:00:10Z", "user": "hank"}
 {"action": "mfa_challenge", "country": "US", "outcome": "failure", "src_ip": "203.0.113.12", "ts": "2026-03-01T11:00:15Z", "user": "hank"}
 {"action": "mfa_challenge", "country": "US", "outcome": "failure", "src_ip": "203.0.113.12", "ts": "2026-03-01T11:00:20Z", "user": "hank"}
+{"action": "login", "country": "US", "outcome": "failure", "src_ip": "203.0.113.30", "ts": "2026-03-01T08:30:00Z", "user": "svc2"}
+{"action": "login", "country": "US", "outcome": "failure", "src_ip": "203.0.113.31", "ts": "2026-03-01T08:30:15Z", "user": "svc2"}
+{"action": "login", "country": "US", "outcome": "failure", "src_ip": "203.0.113.32", "ts": "2026-03-01T08:30:30Z", "user": "svc2"}
+{"action": "login", "country": "US", "outcome": "failure", "src_ip": "203.0.113.33", "ts": "2026-03-01T08:30:45Z", "user": "svc2"}
+{"action": "login", "country": "US", "outcome": "failure", "src_ip": "203.0.113.34", "ts": "2026-03-01T08:31:00Z", "user": "svc2"}
+{"action": "login", "country": "US", "outcome": "failure", "src_ip": "203.0.113.41", "ts": "2026-03-01T09:00:00Z", "user": "svc3"}
+{"action": "login", "country": "US", "outcome": "failure", "src_ip": "203.0.113.41", "ts": "2026-03-01T09:00:15Z", "user": "svc3"}
+{"action": "login", "country": "US", "outcome": "failure", "src_ip": "203.0.113.41", "ts": "2026-03-01T09:00:30Z", "user": "svc3"}
+{"action": "login", "country": "US", "outcome": "failure", "src_ip": "203.0.113.41", "ts": "2026-03-01T09:00:45Z", "user": "svc3"}
+{"action": "login", "country": "US", "outcome": "failure", "src_ip": "203.0.113.41", "ts": "2026-03-01T09:01:01Z", "user": "svc3"}

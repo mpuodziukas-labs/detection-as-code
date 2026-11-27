@@ -60,7 +60,7 @@ class Engine(unittest.TestCase):
         got = engine.run_rule(self._thr(), events)
         self.assertEqual(len(got), 1)
         self.assertEqual(got[0]["rule"], "DAC-900")
-        self.assertEqual(got[0]["key"], "1")
+        self.assertEqual(got[0]["key"], '"1"')
 
     def test_R5_threshold_silent_below_count_or_outside_window(self):
         two = [ev("2026-01-01T00:00:0%dZ" % i, action="x", ip="1") for i in range(2)]

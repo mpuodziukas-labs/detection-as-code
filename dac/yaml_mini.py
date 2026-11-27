@@ -183,7 +183,10 @@ def loads(text):
         lines.append([len(s) - len(s.lstrip(" ")), s.strip(), n])
     if not lines:
         raise YamlError("empty document")
-    val, i = _block(lines, 0, lines[0][0])
+    try:
+        val, i = _block(lines, 0, lines[0][0])
+    except RecursionError:
+        raise YamlError("nesting too deep")
     if i != len(lines):
         raise YamlError("line %d: unexpected content" % lines[i][2])
     return val

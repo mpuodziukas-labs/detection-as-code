@@ -8,3 +8,5 @@
 {"action": "login", "country": "RO", "outcome": "success", "src_ip": "198.51.100.7", "ts": "2026-03-01T09:10:00Z", "user": "frank"}
 {"action": "login", "country": "US", "outcome": "success", "src_ip": "198.51.100.7", "ts": "2026-03-01T11:00:00Z", "user": "gina"}
 {"action": "logout", "country": "RO", "outcome": "success", "src_ip": "198.51.100.7", "ts": "2026-03-01T11:05:00Z", "user": "gina"}
+{"action": "login", "country": "US", "outcome": "success", "src_ip": "198.51.100.7", "ts": "2026-03-01T09:00:00Z", "user": "hank"}
+{"action": "login", "country": "RO", "outcome": "success", "src_ip": "198.51.100.7", "ts": "2026-03-01T10:00:01Z", "user": "hank"}

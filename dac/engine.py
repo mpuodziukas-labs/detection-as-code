@@ -10,8 +10,8 @@ from . import yaml_mini
 SEVERITIES = ("low", "medium", "high", "critical")
 OPS = ("eq", "ne", "in", "not_in", "contains", "startswith", "gte")
 TYPES = ("event", "threshold", "travel")
-ID_RE = re.compile(r"^DAC-\d{3}$")
-ATTACK_RE = re.compile(r"^T\d{4}(\.\d{3})?$")
+ID_RE = re.compile(r"^DAC-[0-9]{3}\Z")
+ATTACK_RE = re.compile(r"^T[0-9]{4}(\.[0-9]{3})?\Z")
 TS_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 RULE_KEYS = ("id", "title", "severity", "attack", "detection")
 DETECTION_KEYS = {
@@ -42,7 +42,7 @@ def read_jsonl(path):
             continue
         try:
             obj = json.loads(line)
-        except ValueError:
+        except (ValueError, RecursionError):
             raise ValueError("%s:%d: invalid JSON" % (path.name, n))
         if not isinstance(obj, dict):
             raise ValueError("%s:%d: not a JSON object" % (path.name, n))
@@ -91,7 +91,7 @@ def _grouped(selected, group_by):
             continue  # absent or null: treated as missing, never as the string "None"
         if isinstance(key, (list, dict)):
             raise ValueError("group field %r holds a list or object" % group_by)
-        groups.setdefault(str(key), []).append((parse_ts(e.get("ts")), e))
+        groups.setdefault(json.dumps(key), []).append((parse_ts(e.get("ts")), e))
     for g in groups.values():
         g.sort(key=lambda p: p[0])
     return groups
@@ -115,10 +115,9 @@ def run_rule(rule, events):
                     break
         elif t == "travel":
             fld = d["distinct_field"]
+            g = [p for p in g if p[1].get(fld) is not None]
             for a, b in zip(g, g[1:]):
-                if a[1].get(fld) is not None and b[1].get(fld) is not None \
-                        and a[1][fld] != b[1][fld] \
-                        and b[0] - a[0] <= d["window_seconds"]:
+                if a[1][fld] != b[1][fld] and b[0] - a[0] <= d["window_seconds"]:
                     alerts.append({"rule": rid, "key": key, "ts": b[1]["ts"]})
                     break
     return alerts
@@ -197,14 +196,14 @@ def load_rule_files(rules_dir):
     """Return [(path, rule_or_None, load_error_or_None)] sorted by file name."""
     out = []
     for p in sorted(Path(rules_dir).iterdir()):
-        if p.name.startswith("."):
+        if p.name == ".DS_Store":
             continue
         if p.suffix not in (".yml", ".yaml") or not p.is_file():
             out.append((p, None, "%s is not a .yml or .yaml rule file" % p.name))
             continue
         try:
             out.append((p, yaml_mini.loads(p.read_text(encoding="utf-8")), None))
-        except (yaml_mini.YamlError, UnicodeDecodeError) as e:
+        except (yaml_mini.YamlError, UnicodeDecodeError, RecursionError) as e:
             out.append((p, None, str(e)))
     return out
 
@@ -232,10 +231,17 @@ def check_suite(rules_dir, fixtures_dir):
                 continue
             try:
                 events = read_jsonl(Path(fixtures_dir) / ("%s.%s.jsonl" % (name, kind)))
+                if not events:
+                    raise ValueError("%s.%s.jsonl: no events" % (name, kind))
                 n = len(run_rule(rule, events))
             except ValueError as e:
                 res[group].append((name, False, str(e)))
                 continue
-            ok = n > 0 if kind == "pos" else n == 0
+            if kind == "neg":
+                ok = n == 0
+            elif rule["detection"]["type"] == "event":
+                ok = n == len(events)  # every positive line must fire, so each in-list value is exercised
+            else:
+                ok = n > 0
             res[group].append((name, ok, "%d alerts" % n))
     return res

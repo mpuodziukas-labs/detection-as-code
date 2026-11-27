@@ -1,2 +1,3 @@
 {"action": "role_grant", "actor": "ops1", "role": "admin", "ts": "2026-03-01T11:00:00Z", "user": "carol"}
-{"action": "role_grant", "actor": "ops1", "role": "viewer", "ts": "2026-03-01T11:05:00Z", "user": "dave"}
+{"action": "role_grant", "actor": "ops1", "role": "owner", "ts": "2026-03-01T11:01:00Z", "user": "dave"}
+{"action": "role_grant", "actor": "ops1", "role": "global_admin", "ts": "2026-03-01T11:02:00Z", "user": "erin"}

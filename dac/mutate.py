@@ -27,9 +27,9 @@ def variants(rule):
     """[(label, weakened_copy)]: every mutation that applies to this rule.
 
     Each one is a plausible bad edit: a threshold off by one or wildly off, a window
-    shortened by one second or stretched a thousandfold, a condition dropped, a field
-    compare inverted. Removing one value from an in-list is not tried: a positive
-    fixture only has to fire once, so it cannot tell which value caused the alert."""
+    shortened or widened by one second or stretched a thousandfold, a condition
+    dropped, a field compare inverted, one value dropped from an in-list, the group
+    field replaced by one every event shares."""
     out = []
     d = rule["detection"]
 
@@ -46,13 +46,19 @@ def variants(rule):
     if d["type"] in ("threshold", "travel"):
         if d["window_seconds"] > 1:
             add("window-1s", lambda x: x.__setitem__("window_seconds", x["window_seconds"] - 1))
+        add("window+1s", lambda x: x.__setitem__("window_seconds", x["window_seconds"] + 1))
         add("window*1000", lambda x: x.__setitem__("window_seconds", x["window_seconds"] * 1000))
+        add("group_by-action", lambda x: x.__setitem__("group_by", "action"))
     if len(d["filters"]) >= 2:
         add("drop-last-filter", lambda x: x.__setitem__("filters", x["filters"][:-1]))
         add("drop-first-filter", lambda x: x.__setitem__("filters", x["filters"][1:]))
     for i, f in enumerate(d["filters"]):
         if f["op"] in _INVERT:
             add("invert-filter-%d" % i, lambda x, i=i: x["filters"][i].__setitem__("op", _INVERT[x["filters"][i]["op"]]))
+        if f["op"] == "in" and len(f["value"]) > 1:
+            for v in f["value"]:
+                add("drop-value-%d-%s" % (i, v),
+                    lambda x, i=i, v=v: x["filters"][i].__setitem__("value", [y for y in x["filters"][i]["value"] if y != v]))
     return out
 
 
@@ -70,7 +76,7 @@ def run_mutants(rules_dir, fixtures_dir, work_dir):
     entries = [(p, r) for p, r, e in engine.load_rule_files(rules_dir) if r is not None]
     total = sum(len(variants(r)) or 1 for _, r in entries)
     control = work / "control"
-    shutil.copytree(rules_dir, control)
+    shutil.copytree(rules_dir, control, symlinks=True)
     control_ok = _all_green(engine.check_suite(control, fixtures_dir))
     out = {"control_ok": control_ok, "killed": 0, "total": total, "survivors": []}
     if not control_ok:
@@ -84,7 +90,7 @@ def run_mutants(rules_dir, fixtures_dir, work_dir):
             continue
         for k, (label, weak) in enumerate(vs):
             d = work / ("mut-%s-%d-%s" % (rid, k, _slug(label)))
-            shutil.copytree(rules_dir, d)
+            shutil.copytree(rules_dir, d, symlinks=True)
             (d / path.name).write_text(yaml_mini.dumps(weak))
             suite = engine.check_suite(d, fixtures_dir)
             lint_ok = all(ok for _, ok, _ in suite["lint"])

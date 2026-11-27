@@ -9,7 +9,7 @@ class Mutants(unittest.TestCase):
         work = fresh_dir("t-mut")
         res = mutate.run_mutants(ROOT / "rules", ROOT / "fixtures", work)
         self.assertTrue(res["control_ok"])
-        self.assertEqual(res["total"], 34)
+        self.assertEqual(res["total"], 49)
         self.assertEqual(res["killed"], res["total"], res["survivors"])
 
     def test_R11_every_mutator_kind_is_exercised(self):
@@ -17,7 +17,8 @@ class Mutants(unittest.TestCase):
         for _, rule, _ in engine.load_rule_files(ROOT / "rules"):
             labels.update(l for l, _ in mutate.variants(rule))
         for want in ("count+1000", "count+1", "count-1", "window-1s", "window*1000",
-                     "drop-last-filter", "drop-first-filter", "invert-filter-0"):
+                     "drop-last-filter", "drop-first-filter", "invert-filter-0",
+                     "window+1s", "group_by-action", "drop-value-1-owner"):
             self.assertIn(want, labels)
 
     def test_R11_every_variant_differs_and_lints_clean(self):
@@ -56,8 +57,20 @@ class Mutants(unittest.TestCase):
     def test_R11_wider_window_survives_when_negative_lacks_the_far_apart_case(self):
         def edit(d):
             p = d / "fixtures" / "DAC-001.neg.jsonl"
-            p.write_text("\n".join(l for l in p.read_text().splitlines() if "2026-03-02" not in l) + "\n")
+            p.write_text("\n".join(l for l in p.read_text().splitlines() if "2026-03-02" not in l and "hank" not in l) + "\n")
         self.assertIn("DAC-001:window*1000", self._survivors("t-farwin", edit))
+
+    def test_R11_wider_window_survives_without_the_boundary_negative(self):
+        def edit(d):
+            p = d / "fixtures" / "DAC-004.neg.jsonl"
+            p.write_text("\n".join(l for l in p.read_text().splitlines() if "ivan" not in l) + "\n")
+        self.assertIn("DAC-004:window+1s", self._survivors("t-w1", edit))
+
+    def test_R11_narrowed_list_survives_without_one_positive_line_per_value(self):
+        def edit(d):
+            p = d / "fixtures" / "DAC-003.pos.jsonl"
+            p.write_text("\n".join(l for l in p.read_text().splitlines() if '"owner"' not in l) + "\n")
+        self.assertIn("DAC-003:drop-value-1-owner", self._survivors("t-inl", edit))
 
     def test_R11_weakened_rule_differs_and_is_still_valid(self):
         for _, rule, _ in engine.load_rule_files(ROOT / "rules"):

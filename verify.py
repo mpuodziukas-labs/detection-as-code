@@ -48,6 +48,9 @@ def run_unit_tests():
 
 
 def main(argv):
+    if any(a != "--no-unit" for a in argv):
+        sys.stderr.write("usage: verify.py [--no-unit]\n")
+        return 2
     rows = groups(root())
     ok = sum(r[1] for r in rows)
     total = sum(r[2] for r in rows)
@@ -62,7 +65,7 @@ def main(argv):
         total += u_total
         if u_total == 0:
             total += 1
-    print("VERIFY %d/%d" % (ok, total))
+    print("VERIFY %d/%d%s" % (ok, total, " (units skipped)" if "--no-unit" in argv else ""))
     return 0 if ok == total and total > 0 else 1
 
 
