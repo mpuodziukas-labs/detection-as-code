@@ -12,6 +12,10 @@ Detection rules live in `rules/` as plain YAML. Each rule has its own positive a
 
 Needs Python 3.9 or newer and nothing else. The YAML files are read by a small parser in `dac/yaml_mini.py` that supports only the subset the rules use and rejects everything else. Exit code is 0 only when the final line shows every check passed, 1 otherwise. Scratch copies for the mutation check go under `.tmp/` (gitignored).
 
+## Selftest
+
+`make selftest` runs the planted-bug check: each planted bug must make the tests fail.
+
 ## Rules
 
 | Id | Rule | Severity | ATT&CK | Logic |
