@@ -7,5 +7,6 @@
 | 2026-11-25 | Initial release: six YAML detection rules, fixtures, stdlib engine, lint, mutation check, one-command verify |
 ## Unreleased
 - docs: plain wording in README (2026-12-14)
+- build: make test, mutants and regen targets; README line 3 back to the tagged form the test requires (2026-12-14)
 
 ## 2026-11-26 | SHA: 41110a5b | fix: 49 mutants, boundary and group negatives, travel gap

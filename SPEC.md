@@ -29,10 +29,10 @@ Real log ingestion, a query language, Sigma compatibility, alert routing, tuning
 
 | Failure | Guard |
 |---------|-------|
-| Rule edit weakens detection silently | mutation check (R11) |
-| Empty fixture makes a rule look clean | lint requires non-empty fixtures (R9), zero rules is a failure (R12) |
-| Malformed rule is skipped quietly | load errors surface as lint failures (R9) |
-| README numbers drift from reality | drift test (R13) |
+| Rule edit weakens detection silently | mutation check (R11), `make mutants` and `/usr/bin/python3 -I verify.py` |
+| Empty fixture makes a rule look clean | lint requires non-empty fixtures (R9), zero rules is a failure (R12), `make test` |
+| Malformed rule is skipped quietly | load errors surface as lint failures (R9), `make test` |
+| README numbers drift from reality | drift test (R13), `make regen` rewrites the block and `make test` checks it |
 
 - R15 Hostile input: tabs, anchors, flow maps, nested one-line lists, duplicate keys, empty or comment-only files, a BOM, bad escapes, invalid JSONL, non-canonical timestamps and structured group values all raise; Unicode line separators inside JSON or quoted YAML text do not split a line; a null group value is missing; a boolean never equals 0 or 1; unknown rule keys and stray files in `rules/` fail lint.
 - R16 Mutation set: 49 mutants over the six rules (count +1000, +1, -1; window -1 s, +1 s and times 1000; drop first or last condition; invert each comparison; drop each value of an `in` list; group by `action`), all killed, and each family has a test that plants a loose fixture and sees the survivor.

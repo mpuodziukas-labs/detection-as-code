@@ -28,6 +28,8 @@ class Engine(unittest.TestCase):
             ([flt("n", "gte", 5)], 1),
             ([flt("name", "contains", "lph")], 1),
             ([flt("name", "startswith", "beta")], 1),
+            ([flt("name", "startswith", "alpha")], 1),
+            ([flt("name", "startswith", "-1")], 0),
         ]
         for filters, want in cases:
             with self.subTest(filters=filters):
