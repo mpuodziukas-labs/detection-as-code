@@ -1,6 +1,28 @@
 # detection-as-code
 
-Shows: six detection rules kept as YAML code fire on their attack logs, stay silent on their near-miss logs, and a weakened copy of every rule turns the suite red.
+Shows: six detection rules kept as YAML code fire on their attack logs and stay silent on their near-miss logs. A weakened copy of every rule turns the suite red.
+
+<!-- if-then:begin sha=db616b18 -->
+Fails verification when a rule edit weakens a detection so its attack log no longer fires.
+
+| if | then | expect |
+|---|---|---|
+| you want to see a planted weakening (DAC-002 count raised from 5 to 500) fail verification | run `bash scripts/planted-demo.sh` | exit 1, last lines below |
+
+```text
+  MISS survivor DAC-003
+  MISS survivor DAC-004
+  MISS survivor DAC-005
+  MISS survivor DAC-006
+VERIFY 17/68 (units skipped)
+```
+
+| caught | limit |
+|---|---|
+| positive 5/6; MISS positive DAC-002: 0 alerts; control 0/1; mutants killed 0/49; VERIFY below total (units skipped) | Missing fields never match a filter, and the travel rule compares country labels with no geo-distance or VPN logic. |
+
+Exit 1 here is the gate holding this repo's own planted cases. It does not grade any other result.
+<!-- if-then:end -->
 
 Detection rules live in `rules/` as plain YAML. Each rule has its own positive and negative log fixture in `fixtures/` (JSONL). A stdlib-only Python engine evaluates them, a lint checks the rule files, and a mutation check shows the tests would notice a weakened rule. It uses the standard library only, runs offline, and finishes in a few seconds.
 
@@ -27,7 +49,7 @@ Needs Python 3.9 or newer and nothing else. The YAML files are read by a small p
 | DAC-005 | LLM agent sends data out through an outbound tool to an untrusted destination | high | T1567 | `tool_call` of http_post, send_email or upload_file with `dest_trusted` false |
 | DAC-006 | Audit logging stopped or deleted | critical | T1562.008 | StopLogging, DeleteTrail or DisableAuditLog that succeeded |
 
-Rule file shape: `id`, `title`, `severity` (low, medium, high, critical), `attack`, and a `detection` block of type `event`, `threshold` or `travel` with a list of filters (`eq`, `ne`, `in`, `not_in`, `contains`, `startswith`, `gte`). Lint requires all of those, unique ids, valid operators and parameters, and non-empty fixtures for every rule.
+Rule file shape: `id`, `title`, `severity` (low, medium, high, critical), `attack`, and a `detection` block of type `event`, `threshold` or `travel`. The block has a list of filters (`eq`, `ne`, `in`, `not_in`, `contains`, `startswith`, `gte`). Lint requires all of those, unique ids, valid operators and parameters, and non-empty fixtures for every rule.
 
 ## Planted cases
 
@@ -40,14 +62,14 @@ Rule file shape: `id`, `title`, `severity` (low, medium, high, critical), `attac
 | DAC-005 | `http_post`, `send_email` and `upload_file` to an untrusted host | `http_post` to a trusted host; `read_file`; trusted `send_email`; a model call |
 | DAC-006 | `StopLogging`, `DeleteTrail` and `DisableAuditLog` that succeeded | `StartLogging`; a denied `StopLogging`; an unrelated write |
 
-Mutation check: each rule gets every weakened copy that applies, written into `.tmp/`: threshold count raised by 1000, by 1, or lowered by 1; window shortened or widened by 1 s, or stretched a thousandfold; first or last condition dropped; each comparison inverted in turn (`eq` to `ne`, `in` to `not_in`); each value dropped from an `in` list in turn; the group field swapped for `action`. That is 49 mutants over six rules. A copy only counts as killed when it is still a valid rule and the fixtures no longer pass. A control copy with nothing changed must pass first. Tests plant a loose fixture for several mutators and assert the survivor is reported. For event rules every line of the positive fixture must fire, so each `in` value needs its own line.
+Mutation check: each rule gets every weakened copy that applies, written into `.tmp/`: threshold count raised by 1000, by 1, or lowered by 1. Window shortened or widened by 1 s, or stretched a thousandfold. First or last condition dropped. Each comparison inverted in turn (`eq` to `ne`, `in` to `not_in`). Each value dropped from an `in` list in turn. The group field swapped for `action`. That is 49 mutants over six rules. A copy only counts as killed when it is still a valid rule and the fixtures no longer pass. A control copy with nothing changed must pass first. Tests plant a loose fixture for several mutators and assert the survivor is reported. For event rules every line of the positive fixture must fire, so each `in` value needs its own line.
 
 ## Honesty Statement
 
 - Every log line here is synthetic, written by hand for these tests. Nothing was collected from a real system.
 - This is not a production SIEM. It has no ingestion, storage, alert routing or case handling.
-- Measured: each rule fires on its positive log, stays silent on its negative log, the rule files lint, and 49 deliberately weakened copies are all caught by those logs.
-- Not measured: detection rate or false-positive rate on real traffic, performance at volume, evasion by an adversary who knows the rules, or coverage of the ATT&CK techniques named in the table beyond the one behaviour each rule encodes.
+- Measured: each rule fires on its positive log and stays silent on its negative log. The rule files lint, and 49 deliberately weakened copies are all caught by those logs.
+- Not measured: detection rate or false-positive rate on real traffic, or performance at volume. Evasion by an adversary who knows the rules is not measured. Coverage of the ATT&CK techniques named in the table is not measured beyond the one behaviour each rule encodes.
 - The same author wrote the rules and the logs, so agreement between them shows the checks are wired correctly, not that the rules are good.
 
 ## Limitations
